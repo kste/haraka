@@ -11,9 +11,9 @@ Optimized Implementations for Haraka256 and Haraka512
 #define u64 unsigned long
 #define u128 __m128i
 
-u128 rc[40];
+extern u128 rc[40];
 
-#define LOAD(src) _mm_load_si128((u128 *)(src))
+#define LOAD(src) _mm_load_si128((const u128 *)(src))
 #define STORE(dest,src) _mm_storeu_si128((u128 *)(dest),src)
 
 #define AES2(s0, s1, rci) \
@@ -40,7 +40,7 @@ u128 rc[40];
   s0 = _mm_aesenc_si128(s0, rc[rci + 4]); \
   s1 = _mm_aesenc_si128(s1, rc[rci + 5]); \
   s2 = _mm_aesenc_si128(s2, rc[rci + 6]); \
-  s3 = _mm_aesenc_si128(s3, rc[rci + 7]); \
+  s3 = _mm_aesenc_si128(s3, rc[rci + 7]);
 
 #define AES4_4x(s0, s1, s2, s3, rci) \
   AES4(s0[0], s0[1], s0[2], s0[3], rci); \
@@ -68,10 +68,8 @@ u128 rc[40];
   s1 = _mm_unpacklo_epi32(s1, tmp);
 
 #define TRUNCSTORE(out, s0, s1, s2, s3) \
-  *(u64*)(out) = (u64*)(s0)[1]; \
-  *(u64*)(out + 8) = (u64*)(s1)[1]; \
-  *(u64*)(out + 16) = (u64*)(s2)[0]; \
-  *(u64*)(out + 24) = (u64*)(s3)[0];
+  STORE((out), _mm_unpackhi_epi64((s0), (s1))); \
+  STORE((out) + 16, _mm_unpacklo_epi64((s2), (s3)));
 
 void load_constants();
 void test_implementations();
